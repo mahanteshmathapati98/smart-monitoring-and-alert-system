@@ -1,0 +1,94 @@
+groups:
+  - name: server_resource_alerts
+    rules:
+      - alert: HighCpuUsageLinux
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 80
+        for: 1m
+        labels:
+          severity: WARNING
+          category: cpu
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU utilization is {{ printf \"%.1f\" $value }}% (threshold: > 80%)."
+
+      - alert: CriticalCpuUsageLinux
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 95
+        for: 1m
+        labels:
+          severity: CRITICAL
+          category: cpu
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+          description: "CPU utilization is {{ printf \"%.1f\" $value }}% (threshold: > 95%)."
+
+      - alert: HighCpuUsageWindows
+        expr: 100 - (avg by(instance) (rate(windows_cpu_time_total{mode="idle"}[2m])) * 100) > 80
+        for: 1m
+        labels:
+          severity: WARNING
+          category: cpu
+        annotations:
+          summary: "High CPU usage on Windows host {{ $labels.instance }}"
+          description: "Windows CPU utilization is {{ printf \"%.1f\" $value }}% (threshold: > 80%)."
+
+      - alert: HighMemoryUsageLinux
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 1m
+        labels:
+          severity: CRITICAL
+          category: memory
+        annotations:
+          summary: "High RAM usage on {{ $labels.instance }}"
+          description: "Memory utilization is {{ printf \"%.1f\" $value }}% (threshold: > 90%)."
+
+      - alert: HighMemoryUsageWindows
+        expr: (1 - ((windows_memory_available_bytes or windows_os_physical_memory_free_bytes) / windows_cs_physical_memory_bytes)) * 100 > 90
+        for: 1m
+        labels:
+          severity: CRITICAL
+          category: memory
+        annotations:
+          summary: "High RAM usage on Windows host {{ $labels.instance }}"
+          description: "Windows memory utilization is {{ printf \"%.1f\" $value }}% (threshold: > 90%)."
+
+      - alert: HighDiskUsageLinux
+        expr: max by(instance) ((1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"})) * 100) > 85
+        for: 2m
+        labels:
+          severity: WARNING
+          category: disk
+        annotations:
+          summary: "High disk utilization on {{ $labels.instance }}"
+          description: "Disk utilization reached {{ printf \"%.1f\" $value }}% (threshold: > 85%)."
+
+      - alert: HighDiskUsageWindows
+        expr: max by(instance) ((1 - (windows_logical_disk_free_bytes{volume!~"HarddiskVolume.*"} / windows_logical_disk_size_bytes{volume!~"HarddiskVolume.*"})) * 100) > 85
+        for: 2m
+        labels:
+          severity: WARNING
+          category: disk
+        annotations:
+          summary: "High disk utilization on Windows host {{ $labels.instance }}"
+          description: "Windows disk utilization reached {{ printf \"%.1f\" $value }}% (threshold: > 85%)."
+
+  - name: availability_and_container_alerts
+    rules:
+      - alert: ServerUnavailable
+        expr: up{job=~"linux-node-exporter|windows-host-exporter|managed-servers"} == 0
+        for: 30s
+        labels:
+          severity: CRITICAL
+          category: availability
+        annotations:
+          summary: "Server exporter unreachable ({{ $labels.instance }})"
+          description: "Prometheus cannot scrape target {{ $labels.instance }} (job {{ $labels.job }}) for more than 30 seconds."
+
+      - alert: ContainerMetricsAbsent
+        expr: absent(container_last_seen{id="/"})
+        for: 1m
+        labels:
+          severity: WARNING
+          category: container
+        annotations:
+          summary: "cAdvisor container metrics unavailable"
+          description: "cAdvisor is not reporting container metrics."

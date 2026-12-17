@@ -1,0 +1,24 @@
+[
+  {
+    "targets": [
+      "node-exporter:9100"
+    ],
+    "labels": {
+      "server_id": "6b237569f99cc18bdddb1522",
+      "server_name": "WSL2-Docker-Host",
+      "environment": "Development",
+      "os": "Linux"
+    }
+  },
+  {
+    "targets": [
+      "host.docker.internal:9182"
+    ],
+    "labels": {
+      "server_id": "6b237569f99cc18bdddb1523",
+      "server_name": "Windows-Local-Host",
+      "environment": "Development",
+      "os": "Windows"
+    }
+  }
+]
